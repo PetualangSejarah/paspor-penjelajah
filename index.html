@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4A3222">
+<title>Paspor Penjelajah — Jejak Arsitek Gedung Sate</title>
+<!--
+=====================================================================
+ PASPOR PENJELAJAH — LKS digital "Jejak Arsitek Gedung Sate"
+ Satu file HTML. Tanpa framework, tanpa build. Buka dengan editor teks biasa.
+=====================================================================
+ CARA MENGEDIT
+ - Edit HANYA "BAGIAN 1" (CONFIG, MISSIONS, LENCANA) di bagian <script>.
+   Semua teks, soal, kunci jawaban, poin, kode bonus, dan tautan ada di sana.
+ - Jangan ubah "BAGIAN 2" kecuali ingin mengubah cara kerja aplikasi.
+ - Warna ada di :root pada <style> (sesuai palet tesis IV.4.1).
+
+ CARA PAKAI
+ 1. Unggah file ini ke hosting statis gratis (GitHub Pages / Netlify / Cloudflare Pages).
+    Semua 5 QR HARUS memakai alamat (domain) yang SAMA, karena skor disimpan
+    di localStorage peramban per-domain.
+ 2. QR tiap titik museum berisi alamat:
+      https://ALAMAT-ANDA/index.html?misi=1   ... sampai  ?misi=5
+    Poin "pindai" hanya diberikan lewat alamat QR tersebut.
+ 3. Di tiap misi, isi `arUrl` dengan tautan proyek WebAR (Web-AR.Studio) titik itu.
+ 4. Mode admin (cek konfigurasi, simulasi pindai, reset):  index.html?admin=1
+
+ CATATAN TEKNIS
+ - Data disimpan di HP siswa. Mode privat / hapus data situs = progres hilang.
+ - Pre-test & post-test adalah instrumen penelitian: TIDAK diberi poin.
+=====================================================================
+-->
+<style>
+:root{
+  --gading:#F3EEE1; --kertas:#FBF8F0; --cokelat:#4A3222; --tinta:#2A1D12;
+  --emas:#B8965A; --emas-muda:#E9DAB8; --malam:#1B1F3B;
+  --benar:#2E6B3A; --salah:#9B2D20; --garis:#D8CDB4;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--gading);color:var(--tinta);font-family:var(--sans);font-size:16px;line-height:1.5;
+  background-image:radial-gradient(circle at 20% 0%,#fff8 0,#fff0 40%),repeating-linear-gradient(45deg,#0000 0 11px,#b8965a10 11px 12px)}
+#app{max-width:560px;margin:0 auto;padding:0 16px 48px}
+h1,h2,h3{font-family:var(--serif);color:var(--cokelat);line-height:1.2;margin:0 0 .4em}
+h1{font-size:1.65rem} h2{font-size:1.2rem} h3{font-size:1.02rem}
+h1:focus{outline:none}
+p{margin:0 0 .8em}
+.kecil{font-size:.86rem;color:#6b5a48}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.atas{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 -16px 16px;padding:10px 16px;background:var(--cokelat);color:var(--gading);border-bottom:3px solid var(--emas)}
+.atas .jdl{font-family:var(--serif);font-size:.95rem;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.poin{flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--emas);color:var(--tinta);font-weight:700;
+  padding:4px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.poin svg{width:16px;height:16px}
+
+.kartu{background:var(--kertas);border:1px solid var(--garis);border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 1px 0 #fff inset,0 2px 6px #4a322212}
+.kartu.malam{background:var(--malam);color:#f3eee1;border-color:#2c3260}
+.kartu.malam h2,.kartu.malam h3{color:var(--emas-muda)}
+.kartu.selesai{border-color:#2e6b3a55;background:#f6faf3}
+.kartu.kunci{opacity:.82;background:#f1ebdc}
+
+.gerber{display:flex;gap:12px;align-items:flex-start}
+.gerber .ava{flex:none;width:68px;height:68px;border-radius:50%;background:var(--emas-muda);overflow:hidden;border:2px solid var(--emas)}
+.gerber .ava svg,.gerber .ava img{width:100%;height:100%;object-fit:cover;display:block}
+.gerber .bicara{flex:1;min-width:0}
+.gerber .nama{font-family:var(--serif);color:var(--emas-muda);font-size:.9rem;margin-bottom:2px}
+.gerber .teks{margin:0;font-size:1.02rem}
+.disclaimer{font-size:.78rem;font-style:italic;color:#c9bfa8;margin:10px 0 0}
+
+.langkah{display:flex;gap:12px;align-items:flex-start}
+.langkah .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--cokelat);color:var(--gading);
+  font-family:var(--serif);font-weight:700;display:grid;place-items:center}
+.langkah.ok .no{background:var(--benar)}
+.langkah .isi{flex:1;min-width:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:12px;
+  border:2px solid var(--cokelat);background:var(--cokelat);color:var(--gading);font:600 1rem var(--sans);cursor:pointer;text-decoration:none;
+  touch-action:manipulation}
+.btn:hover{background:#5b3f2b}
+.btn.emas{background:var(--emas);border-color:var(--emas);color:var(--tinta)}
+.btn.emas:hover{background:#c6a56c}
+.btn.garis{background:transparent;color:var(--cokelat)}
+.btn.garis:hover{background:#4a322210}
+.btn.blok{display:flex;width:100%}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.opsi:focus-within{outline:3px solid var(--emas);outline-offset:2px}
+.btn svg{width:18px;height:18px}
+.baris{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+
+label.lb{display:block;font-weight:600;margin-bottom:6px}
+input[type=text],textarea{width:100%;font:1rem var(--sans);padding:12px 14px;border-radius:10px;border:2px solid var(--garis);background:#fff;color:var(--tinta)}
+input[type=text]:focus,textarea:focus{border-color:var(--emas)}
+textarea{min-height:110px;resize:vertical}
+.opsi{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:12px 14px;margin:0 0 8px;border:2px solid var(--garis);
+  border-radius:12px;background:#fff;cursor:pointer}
+.opsi input{margin-top:4px;width:20px;height:20px;accent-color:var(--cokelat);flex:none}
+.opsi:has(input:checked){border-color:var(--cokelat);background:#f6efe0}
+.opsi.benar{border-color:var(--benar);background:#eaf5e6}
+.opsi.salah{border-color:var(--salah);background:#fbeceb}
+.opsi.mati{cursor:default}
+
+.umpan{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.95rem}
+.umpan.benar{background:#eaf5e6;color:#1f4a28}
+.umpan.salah{background:#fbeceb;color:#7a2318}
+.umpan.info{background:#f3ead2;color:#5b4524}
+
+.pie{--p:0;position:relative;flex:none;width:92px;height:92px;border-radius:50%;
+  background:conic-gradient(var(--emas) calc(var(--p)*1%),var(--emas-muda) 0);display:grid;place-items:center}
+.pie::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--kertas)}
+.pie span{position:relative;font-family:var(--serif);font-weight:700;font-size:1.25rem;color:var(--cokelat);text-align:center;line-height:1}
+.pie small{display:block;font:500 .65rem var(--sans);color:#6b5a48;margin-top:2px}
+.ringkas{display:flex;gap:16px;align-items:center}
+.gelar{font-family:var(--serif);font-size:1.15rem;color:var(--cokelat);font-weight:700}
+
+.paspor{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.slot{aspect-ratio:1;border:2px dashed var(--garis);border-radius:50%;display:grid;place-items:center;color:#b5a98f;font-family:var(--serif);font-weight:700;background:#fffdf6}
+.slot.isi{border:none;background:none}
+.slot svg{width:100%;height:100%;display:block}
+.cap-teks{font:700 9px var(--sans);letter-spacing:.14em;fill:var(--cokelat)}
+@keyframes cap{0%{transform:scale(1.9) rotate(-18deg);opacity:0}60%{transform:scale(.94) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg);opacity:1}}
+.cap{transform:rotate(-8deg);transform-origin:center}
+.cap.baru{animation:cap .55s cubic-bezier(.2,.9,.3,1.2) both}
+
+.misi{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.misi .nomor{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:1.15rem;
+  background:var(--cokelat);color:var(--gading)}
+.kartu.selesai .misi .nomor{background:var(--benar)}
+.kartu.kunci .misi .nomor{background:#b5a98f}
+.misi .ket{flex:1;min-width:0}
+.misi .ket b{display:block;font-family:var(--serif);color:var(--cokelat)}
+.misi .ket span{font-size:.86rem;color:#6b5a48}
+.misi .poinmisi{flex:none;font-weight:700;font-size:.86rem;color:var(--cokelat);font-variant-numeric:tabular-nums}
+.misi svg{width:20px;height:20px;flex:none;color:#8a7a64}
+
+.lencana-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.lencana{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 8px;border-radius:12px;border:1px solid var(--garis);background:#fffdf6}
+.lencana .ikon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--emas);color:var(--tinta)}
+.lencana .ikon svg{width:24px;height:24px}
+.lencana.terkunci{opacity:.55}
+.lencana.terkunci .ikon{background:var(--garis);color:#8a7a64}
+.lencana b{font-size:.88rem;font-family:var(--serif);color:var(--cokelat);line-height:1.2}
+.lencana span{font-size:.76rem;color:#6b5a48}
+
+.rekap{width:100%;border-collapse:collapse;font-size:.92rem}
+.rekap th,.rekap td{padding:7px 4px;border-bottom:1px solid var(--garis);text-align:left}
+.rekap td:last-child,.rekap th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rekap tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--cokelat)}
+.kode{font:700 1.15rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;word-break:break-all;background:#fff;border:2px dashed var(--emas);
+  border-radius:10px;padding:12px;text-align:center;color:var(--cokelat);margin:8px 0}
+
+.toast{position:fixed;left:50%;bottom:18px;z-index:20;width:max-content;max-width:min(92vw,420px);transform:translate(-50%,24px);opacity:0;pointer-events:none;
+  background:var(--tinta);color:var(--gading);padding:12px 18px;border-radius:12px;border-left:5px solid var(--emas);font-size:.95rem;
+  transition:opacity .25s,transform .25s;box-shadow:0 8px 24px #0004}
+.toast.tampil{opacity:1;transform:translate(-50%,0)}
+.admin-box{font:.8rem ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--garis);border-radius:8px;padding:10px;overflow:auto;max-height:260px;white-space:pre-wrap;word-break:break-word}
+.peringatan{background:#fbf0d4;border:1px solid #e1c978;color:#5b4524;border-radius:10px;padding:10px 12px;font-size:.88rem;margin:0 0 14px}
+.tautan{background:none;border:0;padding:0;color:var(--cokelat);text-decoration:underline;font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (min-width:480px){#app{padding-left:24px;padding-right:24px}.atas{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="status" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   BAGIAN 1 — KONTEN & PENGATURAN (boleh diedit)
+   ===================================================================== */
+var CONFIG = {
+  judul: "Jejak Arsitek Gedung Sate",
+  gerberNama: "Pak Gerber",
+  gerberImg: "",            // isi dengan alamat gambar karakter chibi (mis. "gerber.png"); kosong = ilustrasi bawaan
+  leaderboardUrl: "",       // alamat papan peringkat (mis. Google Sheet/Looker Studio). Kosong = tombol tidak muncul
+  posttestUrl: "",          // alamat post-test (Google Form). Kosong = tombol tidak muncul
+  kirimSkor: {              // OPSIONAL & BELUM DIUJI: kirim skor ke Google Form. Biarkan aktif:false jika tidak dipakai
+    aktif: false,
+    formUrl: "",            // alamat .../formResponse
+    fieldNama: "",          // mis. "entry.123456"
+    fieldPoin: "",
+    fieldKode: ""
+  },
+  salt: "gs-2026",          // ubah bebas; dipakai untuk kode skor
+  gelar: [                  // urutkan dari tertinggi; semuaMisi:true = wajib menyelesaikan semua misi
+    { min: 80, semuaMisi: true, nama: "Penjaga Cerita Gedung Sate" },
+    { min: 55, nama: "Pemburu Ornamen" },
+    { min: 30, nama: "Penjelajah Muda" },
+    { min: 0,  nama: "Calon Penjelajah" }
+  ]
+};
+
+var MISSIONS = [
+  {
+    id: 1, judul: "Mulai Petualangan", lokasi: "Area masuk, dekat resepsionis",
+    scanPoin: 10,
+    gerber: "Halo, para penjelajah muda! Perkenalkan, nama saya Johan Gerber. Seratus tahun lalu, saya ikut merancang gedung yang sedang kalian pijak ini. Hari ini saya ajak kalian kembali ke tahun 1920-an untuk melihat bagaimana Gedung Sate lahir, batu demi batu. Kumpulkan cap di paspor ini di setiap titik. Siap menjelajah?",
+    disclaimer: "Dialog karakter adalah rekonstruksi edukatif berdasarkan data sejarah, bukan kutipan asli.",
+    petunjuk: "Arahkan kamera ke penanda AR di titik ini, lalu dengarkan cerita Pak Gerber. Setelah itu kerjakan tugas di bawah.",
+    arUrl: "",
+    tugas: { tanya: "Temukan dinding lini masa. Pada tahun berapa pembangunan Gedung Sate dimulai?", terima: ["1920"], poin: 10, jawaban: "1920 (peletakan batu pertama 27 Juli 1920)" },
+    kuis: {
+      tanya: "Siapa yang ikut membangun Gedung Sate bersama Pak Gerber?",
+      opsi: ["Ribuan pekerja dari berbagai daerah di sekitar Bandung", "Hanya sekelompok arsitek dari Belanda", "Pasukan tentara kolonial", "Pelukis-pelukis dari Eropa"],
+      benar: 0, poinBenar: 15, poinSalah: 5,
+      penjelasan: "Ribuan pekerja lokal membangun gedung ini bata demi bata dengan tangan mereka."
+    },
+    lanjut: "Bagus! Lanjut ke titik berikutnya: area atap menara. Cari kode QR kedua."
+  },
+  {
+    id: 2, judul: "Atap Menara dan Tusuk Sate", lokasi: "Area foto atap dan menara",
+    scanPoin: 10,
+    gerber: "Sekarang lihat ke atas, ke menara utama. Atapnya bertingkat, saya sebut atap tumpang, terinspirasi Meru di Bali dan pagoda di Thailand. Di puncaknya ada deretan bulatan kecil yang orang sebut tusuk sate. Dari situlah gedung ini mendapat namanya!",
+    petunjuk: "Pindai penanda AR, lalu hitung bulatan pada tusuk sate di tayangan AR.",
+    arUrl: "",
+    tugas: { tanya: "Berapa jumlah bulatan pada tusuk sate di puncak menara?", terima: ["6", "enam"], poin: 10, jawaban: "6 (enam bulatan)" },
+    kuis: {
+      tanya: "Apa arti jumlah bulatan tusuk sate itu?",
+      opsi: ["Enam provinsi di Pulau Jawa", "Biaya pembangunan sekitar 6 juta Gulden", "Enam arsitek yang terlibat", "Hanya hiasan tanpa makna"],
+      benar: 1, poinBenar: 15, poinSalah: 5,
+      penjelasan: "Enam bulatan melambangkan biaya pembangunan sekitar 6 juta Gulden, asal-usul nama Gedung Sate."
+    },
+    bonus: { kode: "KENCANA", poin: 10, petunjuk: "Pak Gerber menyelipkan satu kata rahasia di tayangan AR atap menara. Temukan dan ketik di sini." },
+    lanjut: "Hebat! Titik berikutnya: gerbang di bagian tengah fasad. Cari kode QR ketiga."
+  },
+  {
+    id: 3, judul: "Gerbang Kori Agung", lokasi: "Area maket fasad",
+    scanPoin: 10,
+    gerber: "Perhatikan fasad gedung ini. Lengkungan-lengkungannya terinspirasi gaya Renaissance Prancis. Tapi lihat bagian tengahnya, yang menyerupai gerbang candi. Itu saya ambil dari Kori Agung, gerbang tradisional Nusantara. Gedung ini juga sengaja dihadapkan lurus ke Gunung Tangkuban Perahu.",
+    petunjuk: "Pindai penanda AR, lalu cari bagian tengah fasad yang mirip gerbang candi.",
+    arUrl: "",
+    tugas: { tanya: "Apa nama gerbang tradisional Nusantara yang menginspirasi bagian tengah fasad?", terima: ["kori", "kori agung", "paduraksa"], poin: 10, jawaban: "Kori Agung (disebut juga paduraksa)" },
+    kuis: {
+      tanya: "Lengkungan di sepanjang fasad terinspirasi gaya arsitektur apa?",
+      opsi: ["Gothic Inggris", "Baroque Italia", "Renaissance Prancis", "Tudor Inggris"],
+      benar: 2, poinBenar: 15, poinSalah: 5,
+      penjelasan: "Lengkungan fasad terinspirasi gaya Renaissance Prancis, dipadukan dengan Kori Agung dari Nusantara."
+    },
+    bonus: { kode: "MUTIARA", poin: 10, petunjuk: "Ada satu kata rahasia tersembunyi di tayangan AR maket fasad. Ketik di sini jika sudah menemukannya." },
+    lanjut: "Keren! Titik berikutnya: detail jendela. Cari kode QR keempat."
+  },
+  {
+    id: 4, judul: "Jendela Tiga Budaya", lokasi: "Area detail jendela",
+    scanPoin: 10,
+    gerber: "Satu detail yang sering terlewat: jendela. Lengkungnya saya ambil dari gaya Moor, khas arsitektur Spanyol. Di bagian atasnya ada ukiran terinspirasi seni Hindu-Buddha, gaya Gupta dari India. Dalam satu jendela, kalian bisa menemukan jejak Eropa, Timur Tengah, dan Asia.",
+    petunjuk: "Pindai penanda AR, lalu amati lengkung dan ukiran pada jendela.",
+    arUrl: "",
+    tugas: { tanya: "Lengkung jendela bergaya Moor berasal dari arsitektur negara apa?", terima: ["spanyol", "spain", "espana"], poin: 10, jawaban: "Spanyol" },
+    kuis: {
+      tanya: "Ukiran di bagian atas jendela terinspirasi seni apa?",
+      opsi: ["Seni Romawi kuno", "Seni Mesir kuno", "Seni Tionghoa klasik", "Seni Hindu-Buddha langgam Gupta"],
+      benar: 3, poinBenar: 15, poinSalah: 5,
+      penjelasan: "Ukiran atas jendela dipengaruhi seni Hindu-Buddha langgam Gupta dari India."
+    },
+    bonus: { kode: "CAHAYA", poin: 10, petunjuk: "Satu kata rahasia ada di tayangan AR jendela. Temukan dan ketik di sini." },
+    lanjut: "Tinggal satu titik lagi: pencapaian akhir. Cari kode QR kelima."
+  },
+  {
+    id: 5, judul: "Pencapaian Penjaga Cerita", lokasi: "Area penutup",
+    akhir: true, scanPoin: 10,
+    gerber: "Gedung ini sudah berdiri lebih dari seratus tahun, menyaksikan sejarah panjang Bandung. Bangunan setua ini perlu dijaga, bukan hanya oleh pemerintah, tetapi juga oleh kalian, generasi yang akan mewarisi ceritanya. Lihat paspormu: itulah jejak perjalananmu hari ini.",
+    petunjuk: "Pindai penanda AR terakhir, lalu tuliskan refleksimu untuk membuka kode skor.",
+    arUrl: "",
+    refleksi: { tanya: "Dari semua yang kamu lihat hari ini, apa satu hal yang paling ingin kamu ceritakan ke temanmu tentang Gedung Sate, dan mengapa?", poin: 15, minHuruf: 20 },
+    lanjut: "Selamat! Perjalananmu selesai."
+  }
+];
+
+var LENCANA = [
+  { id: "mulai",  nama: "Misi Dimulai",    desk: "Memindai titik pertama",        syarat: { jenis: "scan", misi: 1 } },
+  { id: "sejarah",nama: "Penemu Sejarah",  desk: "2 kuis dijawab benar",          syarat: { jenis: "kuisBenar", min: 2 } },
+  { id: "rahasia",nama: "Pemburu Rahasia", desk: "2 kode rahasia ditemukan",      syarat: { jenis: "bonusMin", min: 2 } },
+  { id: "lengkap",nama: "Penjelajah Lengkap", desk: "Semua 5 titik dipindai",     syarat: { jenis: "semuaScan" } },
+  { id: "penjaga",nama: "Penjaga Cerita Gedung Sate", desk: "Gelar tertinggi",    syarat: { jenis: "gelar", nama: "Penjaga Cerita Gedung Sate" } }
+];
+
+/* =====================================================================
+   BAGIAN 2 — MESIN APLIKASI (jangan diubah kecuali perlu)
+   ===================================================================== */
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var statusEl = document.getElementById('status');
+  var Q = new URLSearchParams(location.search);
+  var ADMIN = Q.get('admin') === '1';
+
+  /* ---------- helper ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function norm(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function cocok(input, terima) {
+    var n = norm(input);
+    if (!n) return false;
+    for (var i = 0; i < terima.length; i++) {
+      var t = norm(terima[i]);
+      if (!t) continue;
+      if (n === t || (' ' + n + ' ').indexOf(' ' + t + ' ') !== -1) return true;
+    }
+    return false;
+  }
+  function misiById(id) {
+    for (var i = 0; i < MISSIONS.length; i++) if (MISSIONS[i].id === id) return MISSIONS[i];
+    return null;
+  }
+
+  /* ---------- penyimpanan (localStorage dengan cadangan memori) ---------- */
+  var KEY = 'gs-paspor-v1', mem = null, persist = true;
+  try { localStorage.setItem(KEY + '-t', '1'); localStorage.removeItem(KEY + '-t'); } catch (e) { persist = false; }
+  function muat() {
+    try { var r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {}
+    try { if (mem) return JSON.parse(mem); } catch (e2) {}
+    return null;
+  }
+  function simpan() {
+    var j = JSON.stringify(S);
+    mem = j;
+    try { localStorage.setItem(KEY, j); } catch (e) {}
+  }
+  var S = muat() || { nama: '', m: {} };
+  if (!S.m) S.m = {};
+  function ms(id) {
+    if (!S.m[id]) S.m[id] = { scan: false, tugas: { coba: 0, selesai: false, benar: false }, kuis: { jawab: null }, bonus: false, refleksi: '' };
+    return S.m[id];
+  }
+
+  /* ---------- penilaian (dihitung dari state, bukan disimpan) ---------- */
+  function poinMisi(m) {
+    var s = ms(m.id), p = 0;
+    if (s.scan) p += m.scanPoin || 0;
+    if (m.tugas && s.tugas.selesai && s.tugas.benar) p += m.tugas.poin;
+    if (m.kuis && s.kuis.jawab !== null && s.kuis.jawab !== undefined) p += (s.kuis.jawab === m.kuis.benar ? m.kuis.poinBenar : m.kuis.poinSalah);
+    if (m.bonus && s.bonus) p += m.bonus.poin;
+    if (m.refleksi && s.refleksi && s.refleksi.length >= m.refleksi.minHuruf) p += m.refleksi.poin;
+    return p;
+  }
+  function maksPoin(m) {
+    return (m.scanPoin || 0) + (m.tugas ? m.tugas.poin : 0) + (m.kuis ? m.kuis.poinBenar : 0) +
+      (m.bonus ? m.bonus.poin : 0) + (m.refleksi ? m.refleksi.poin : 0);
+  }
+  function totalPoin() { var t = 0; MISSIONS.forEach(function (m) { t += poinMisi(m); }); return t; }
+  function totalMaks() { var t = 0; MISSIONS.forEach(function (m) { t += maksPoin(m); }); return t; }
+  function selesaiMisi(m) {
+    var s = ms(m.id);
+    if (!s.scan) return false;
+    if (m.refleksi) return !!s.refleksi && s.refleksi.length >= m.refleksi.minHuruf;
+    return (!m.tugas || s.tugas.selesai) && (!m.kuis || (s.kuis.jawab !== null && s.kuis.jawab !== undefined));
+  }
+  function semuaSelesai() { return MISSIONS.every(selesaiMisi); }
+  function gelar() {
+    var p = totalPoin(), sel = semuaSelesai();
+    var daftar = CONFIG.gelar.slice().sort(function (a, b) { return b.min - a.min; });
+    for (var i = 0; i < daftar.length; i++) {
+      if (p >= daftar[i].min && (!daftar[i].semuaMisi || sel)) return daftar[i];
+    }
+    return daftar[daftar.length - 1];
+  }
+  function punya(l) {
+    var y = l.syarat;
+    switch (y.jenis) {
+      case 'scan': return !!ms(y.misi).scan;
+      case 'kuisBenar': return MISSIONS.filter(function (m) { return m.kuis && ms(m.id).kuis.jawab === m.kuis.benar; }).length >= y.min;
+      case 'bonusMin': return MISSIONS.filter(function (m) { return m.bonus && ms(m.id).bonus; }).length >= y.min;
+      case 'semuaScan': return MISSIONS.every(function (m) { return ms(m.id).scan; });
+      case 'gelar': return gelar().nama === y.nama;
+    }
+    return false;
+  }
+  function idLencana() { return LENCANA.filter(punya).map(function (l) { return l.id; }); }
+
+  function hash4(str) {
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    var s = h.toString(36).toUpperCase();
+    while (s.length < 4) s = '0' + s;
+    return s.slice(-4);
+  }
+  function kodeSkor() {
+    var n = (S.nama || 'X').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'X';
+    var p = totalPoin();
+    return 'GS-' + n + '-' + p + '-' + hash4(n + '|' + p + '|' + CONFIG.salt);
+  }
+
+  /* ---------- ikon & ilustrasi ---------- */
+  var IK = {
+    bintang: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>',
+    cek: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+    kunci: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+    panah: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+    salin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 011-1h10"/></svg>',
+    kamera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    medali: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-3 5 3-1.5-7.5"/></svg>'
+  };
+  function avatar() {
+    if (CONFIG.gerberImg) return '<img src="' + esc(CONFIG.gerberImg) + '" alt="' + esc(CONFIG.gerberNama) + '">';
+    return '<svg viewBox="0 0 100 100" role="img" aria-label="' + esc(CONFIG.gerberNama) + '">' +
+      '<rect width="100" height="100" fill="#E9DAB8"/>' +
+      '<path d="M18 100c0-18 14-28 32-28s32 10 32 28z" fill="#F0E2C0" stroke="#4A3222" stroke-width="2"/>' +
+      '<path d="M38 74l12 12 12-12" fill="#8a5a38" stroke="#4A3222" stroke-width="2"/>' +
+      '<path d="M43 80l7-4 7 4-7 4z" fill="#B8965A" stroke="#4A3222" stroke-width="1.5"/>' +
+      '<circle cx="50" cy="44" r="24" fill="#F2CFA5" stroke="#4A3222" stroke-width="2"/>' +
+      '<path d="M27 38c0-16 10-22 23-22s23 6 23 22c-6-8-14-11-23-11s-17 3-23 11z" fill="#8f8a84" stroke="#4A3222" stroke-width="2"/>' +
+      '<circle cx="41" cy="46" r="7" fill="#fff" stroke="#4A3222" stroke-width="2"/><circle cx="59" cy="46" r="7" fill="#fff" stroke="#4A3222" stroke-width="2"/>' +
+      '<path d="M48 46h4" stroke="#4A3222" stroke-width="2"/>' +
+      '<circle cx="41" cy="46" r="2.4" fill="#2A1D12"/><circle cx="59" cy="46" r="2.4" fill="#2A1D12"/>' +
+      '<path d="M40 57c4-4 8-3 10-1 2-2 6-3 10 1-3 3-7 3-10 1-3 2-7 2-10-1z" fill="#6f6a64" stroke="#4A3222" stroke-width="1.2"/>' +
+      '<path d="M44 62c4 3 8 3 12 0" fill="none" stroke="#4A3222" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+  function capSvg(m, baru) {
+    var id = 'cp' + m.id;
+    return '<svg class="cap' + (baru ? ' baru' : '') + '" viewBox="0 0 100 100" role="img" aria-label="Cap misi ' + m.id + '">' +
+      '<defs><path id="' + id + '" d="M50 50m-33 0a33 33 0 1 1 66 0a33 33 0 1 1-66 0"/></defs>' +
+      '<circle cx="50" cy="50" r="46" fill="#fffdf6" stroke="#B8965A" stroke-width="4"/>' +
+      '<circle cx="50" cy="50" r="39" fill="none" stroke="#4A3222" stroke-width="1.6"/>' +
+      '<text class="cap-teks"><textPath href="#' + id + '" startOffset="0">GEDUNG SATE • 1920 • PENJELAJAH •</textPath></text>' +
+      '<circle cx="50" cy="50" r="19" fill="#4A3222"/>' +
+      '<text x="50" y="58" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="#E9DAB8">' + m.id + '</text></svg>';
+  }
+
+  /* ---------- tampilan ---------- */
+  var view = { nama: 'home', id: 0 };
+  var capBaru = {};      // misi yang baru dicap (untuk animasi)
+  var tampilkanRef = {}; // tidak dipakai di luar render
+
+  function topbar() {
+    return '<header class="atas"><span class="jdl">' + esc(CONFIG.judul) + '</span>' +
+      '<span class="poin" aria-label="Poin kamu">' + IK.bintang + '<span>' + totalPoin() + '</span></span></header>';
+  }
+  function pieHtml() {
+    var mk = totalMaks() || 1;
+    var pct = Math.min(100, Math.round(totalPoin() / mk * 100));
+    return '<div class="pie" style="--p:' + pct + '" role="img" aria-label="Poin ' + totalPoin() + ' dari ' + mk + '"><span>' + totalPoin() + '<small>dari ' + mk + '</small></span></div>';
+  }
+  function gerberKartu(m) {
+    return '<section class="kartu malam"><div class="gerber"><div class="ava">' + avatar() + '</div><div class="bicara">' +
+      '<div class="nama">' + esc(CONFIG.gerberNama) + '</div><p class="teks">' + esc(m.gerber) + '</p></div></div>' +
+      (m.disclaimer ? '<p class="disclaimer">' + esc(m.disclaimer) + '</p>' : '') +
+      (m.arUrl ? '<div class="baris"><a class="btn emas blok" href="' + esc(m.arUrl) + '" target="_blank" rel="noopener">' + IK.kamera + 'Buka tayangan AR titik ini</a></div>' : '') +
+      '</section>';
+  }
+
+  function vDaftar() {
+    return '<header class="atas"><span class="jdl">' + esc(CONFIG.judul) + '</span></header>' +
+      '<h1 tabindex="-1" id="judul">Paspor Penjelajah</h1>' +
+      '<section class="kartu malam"><div class="gerber"><div class="ava">' + avatar() + '</div><div class="bicara"><div class="nama">' + esc(CONFIG.gerberNama) + '</div>' +
+      '<p class="teks">Selamat datang! Paspor ini menemani perjalananmu di museum. Di setiap titik kamu mengumpulkan cap dan poin. Siapa namamu, penjelajah?</p></div></div></section>' +
+      '<form class="kartu" data-form="daftar" autocomplete="off"><label class="lb" for="nama">Nama panggilan</label>' +
+      '<input type="text" id="nama" name="nama" maxlength="24" required placeholder="mis. Rani" autocomplete="off">' +
+      '<div class="baris"><button class="btn emas blok" type="submit">Mulai petualangan</button></div></form>' +
+      (!persist ? '<p class="peringatan">Peramban ini tidak menyimpan data. Jangan tutup halaman ini selama menjelajah, atau progres akan hilang.</p>' : '') +
+      '<p class="kecil">Pastikan memakai peramban biasa (bukan mode privat) agar progresmu tersimpan selama tur.</p>';
+  }
+
+  function vHome() {
+    var g = gelar(), h = '';
+    h += topbar();
+    h += '<h1 tabindex="-1" id="judul">Paspor ' + esc(S.nama) + '</h1>';
+    if (!persist) h += '<p class="peringatan">Peramban ini tidak menyimpan data. Jangan tutup halaman selama menjelajah.</p>';
+    h += '<section class="kartu"><div class="ringkas">' + pieHtml() + '<div><div class="kecil">Gelar saat ini</div><div class="gelar">' + esc(g.nama) + '</div>' +
+      '<div class="kecil">' + MISSIONS.filter(selesaiMisi).length + ' dari ' + MISSIONS.length + ' misi selesai</div></div></div></section>';
+    h += '<section class="kartu"><h2>Cap perjalanan</h2><div class="paspor">';
+    MISSIONS.forEach(function (m) {
+      var s = ms(m.id);
+      h += s.scan ? '<div class="slot isi">' + capSvg(m, capBaru[m.id]) + '</div>' : '<div class="slot" aria-label="Cap misi ' + m.id + ' belum didapat">' + m.id + '</div>';
+    });
+    h += '</div></section>';
+    h += '<h2>Misi</h2>';
+    MISSIONS.forEach(function (m) {
+      var s = ms(m.id), sel = selesaiMisi(m), buka = s.scan || ADMIN;
+      var cls = sel ? 'kartu selesai' : (s.scan ? 'kartu' : 'kartu kunci');
+      var ket = sel ? 'Selesai' : (s.scan ? 'Sedang dikerjakan' : 'Pindai QR di: ' + m.lokasi);
+      h += '<div class="' + cls + '"><button class="misi" type="button" data-aksi="buka" data-id="' + m.id + '">' +
+        '<span class="nomor">' + (sel ? IK.cek.replace('<svg', '<svg width="22" height="22"') : m.id) + '</span>' +
+        '<span class="ket"><b>' + esc(m.judul) + '</b><span>' + esc(ket) + '</span></span>' +
+        '<span class="poinmisi">' + poinMisi(m) + '/' + maksPoin(m) + '</span>' +
+        (s.scan ? IK.panah : IK.kunci) + '</button>' +
+        (ADMIN && !s.scan ? '<div class="baris"><button class="btn garis" type="button" data-aksi="uji" data-id="' + m.id + '">Admin: simulasikan pindai</button></div>' : '') +
+        '</div>';
+    });
+    h += '<p><button class="btn garis blok" type="button" data-aksi="lencana">' + IK.medali + 'Lihat lencana (' + idLencana().length + '/' + LENCANA.length + ')</button></p>';
+    if (ADMIN) h += '<p><button class="btn garis blok" type="button" data-aksi="admin">Panel admin</button></p>';
+    return h;
+  }
+
+  function vLencana() {
+    var h = topbar() + '<button class="tautan" type="button" data-aksi="home">&larr; Kembali ke paspor</button>' +
+      '<h1 tabindex="-1" id="judul" style="margin-top:10px">Lencana</h1><div class="lencana-grid">';
+    LENCANA.forEach(function (l) {
+      var ada = punya(l);
+      h += '<div class="lencana' + (ada ? '' : ' terkunci') + '"><span class="ikon">' + (ada ? IK.medali : IK.kunci) + '</span><b>' + esc(l.nama) + '</b><span>' + esc(l.desk) + '</span></div>';
+    });
+    return h + '</div>';
+  }
+
+  function stepTugas(m, s) {
+    var t = m.tugas, h = '';
+    var ok = s.tugas.selesai;
+    h += '<section class="kartu"><div class="langkah' + (ok ? ' ok' : '') + '"><span class="no">' + (ok ? IK.cek.replace('<svg', '<svg width="16" height="16"') : '1') + '</span><div class="isi">';
+    h += '<h2>Tugas pengamatan</h2><p id="tugas-tanya">' + esc(t.tanya) + '</p>';
+    if (!ok) {
+      h += '<form data-form="tugas" data-id="' + m.id + '" autocomplete="off"><label class="sr" for="jawab">Jawabanmu</label>' +
+        '<input type="text" id="jawab" name="jawab" maxlength="60" required placeholder="Ketik jawabanmu" autocomplete="off" aria-describedby="tugas-tanya">' +
+        '<div class="baris"><button class="btn blok" type="submit">Periksa jawaban</button></div></form>';
+      if (s.tugas.coba > 0) h += '<div class="umpan salah" role="alert">Belum tepat. Kamu punya 1 kesempatan lagi. Amati lagi tayangan AR atau benda di depanmu.</div>';
+    } else if (s.tugas.benar) {
+      h += '<div class="umpan benar">' + IK.cek.replace('<svg', '<svg width="18" height="18"') + '<span>Tepat! +' + t.poin + ' poin. Jawaban: ' + esc(t.jawaban) + '</span></div>';
+    } else {
+      h += '<div class="umpan info"><span>Jawaban yang benar: <b>' + esc(t.jawaban) + '</b>. Tidak ada poin untuk tugas ini, tapi kamu bisa lanjut.</span></div>';
+    }
+    return h + '</div></div></section>';
+  }
+  function stepKuis(m, s) {
+    var k = m.kuis, h = '', jawab = s.kuis.jawab, sudah = jawab !== null && jawab !== undefined;
+    h += '<section class="kartu"><div class="langkah' + (sudah ? ' ok' : '') + '"><span class="no">' + (sudah ? IK.cek.replace('<svg', '<svg width="16" height="16"') : '2') + '</span><div class="isi">';
+    h += '<h2 id="judul-kuis" tabindex="-1">Kuis kilat</h2>';
+    if (!s.tugas.selesai) return h + '<p class="kecil">Selesaikan tugas pengamatan dulu.</p></div></div></section>';
+    h += '<form data-form="kuis" data-id="' + m.id + '"><fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:10px">' + esc(k.tanya) + '</legend>';
+    k.opsi.forEach(function (o, i) {
+      var c = 'opsi' + (sudah ? ' mati' : '');
+      if (sudah && i === k.benar) c += ' benar';
+      else if (sudah && i === jawab) c += ' salah';
+      h += '<label class="' + c + '"><input type="radio" name="opsi" value="' + i + '"' + (sudah ? ' disabled' : ' required') + (sudah && i === jawab ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
+    });
+    h += '</fieldset>';
+    if (!sudah) h += '<div class="baris"><button class="btn blok" type="submit">Kirim jawaban</button></div>';
+    h += '</form>';
+    if (sudah) {
+      var bn = jawab === k.benar;
+      h += '<div class="umpan ' + (bn ? 'benar' : 'salah') + '"><span><b>' + (bn ? 'Benar! +' + k.poinBenar : 'Belum tepat. +' + k.poinSalah + ' poin partisipasi') + '.</b> ' + esc(k.penjelasan) + '</span></div>';
+    }
+    return h + '</div></div></section>';
+  }
+  function stepBonus(m, s) {
+    var b = m.bonus, h = '';
+    if (!b || !s.kuis || s.kuis.jawab === null || s.kuis.jawab === undefined) return '';
+    h += '<section class="kartu"><div class="langkah' + (s.bonus ? ' ok' : '') + '"><span class="no">' + (s.bonus ? IK.cek.replace('<svg', '<svg width="16" height="16"') : '3') + '</span><div class="isi">';
+    h += '<h2>Kode rahasia <span class="kecil">(bonus)</span></h2><p>' + esc(b.petunjuk) + '</p>';
+    if (!s.bonus) {
+      h += '<form data-form="bonus" data-id="' + m.id + '" autocomplete="off"><label class="sr" for="kode">Kode rahasia</label>' +
+        '<input type="text" id="kode" name="kode" maxlength="30" placeholder="Ketik kata rahasia" autocomplete="off" autocapitalize="characters">' +
+        '<div class="baris"><button class="btn garis blok" type="submit">Cek kode</button></div></form>';
+    } else {
+      h += '<div class="umpan benar">' + IK.cek.replace('<svg', '<svg width="18" height="18"') + '<span>Kode tepat! +' + b.poin + ' poin.</span></div>';
+    }
+    return h + '</div></div></section>';
+  }
+
+  function vMisi(m) {
+    var s = ms(m.id), h = topbar();
+    h += '<button class="tautan" type="button" data-aksi="home">&larr; Kembali ke paspor</button>';
+    h += '<p class="kecil" style="margin:10px 0 2px">Misi ' + m.id + ' &middot; ' + esc(m.lokasi) + '</p>';
+    h += '<h1 tabindex="-1" id="judul">' + esc(m.judul) + '</h1>';
+    h += '<p class="kecil">' + esc(m.petunjuk) + '</p>';
+    h += gerberKartu(m);
+    if (!s.scan) {
+      return h + '<div class="umpan info">Titik ini belum dipindai lewat kode QR, jadi tugasnya belum terbuka.</div>';
+    }
+    if (m.akhir) return h + vAkhir(m, s);
+    h += stepTugas(m, s) + stepKuis(m, s) + stepBonus(m, s);
+    if (selesaiMisi(m)) {
+      h += '<section class="kartu selesai"><h2>Misi selesai &middot; ' + poinMisi(m) + ' poin</h2><p>' + esc(m.lanjut) + '</p>' +
+        '<button class="btn emas blok" type="button" data-aksi="home">Kembali ke paspor</button></section>';
+    }
+    return h;
+  }
+
+  function vAkhir(m, s) {
+    var h = '', r = m.refleksi, sudah = s.refleksi && s.refleksi.length >= r.minHuruf;
+    h += '<section class="kartu"><div class="langkah' + (sudah ? ' ok' : '') + '"><span class="no">' + (sudah ? IK.cek.replace('<svg', '<svg width="16" height="16"') : '1') + '</span><div class="isi">';
+    h += '<h2>Refleksi</h2><p id="ref-tanya">' + esc(r.tanya) + '</p>';
+    if (!sudah) {
+      h += '<form data-form="refleksi" data-id="' + m.id + '"><label class="sr" for="teks">Refleksimu</label>' +
+        '<textarea id="teks" name="teks" maxlength="500" required aria-describedby="ref-tanya" placeholder="Tulis dengan kalimatmu sendiri (minimal ' + r.minHuruf + ' huruf)"></textarea>' +
+        '<div class="baris"><button class="btn blok" type="submit">Simpan refleksi (+' + r.poin + ' poin)</button></div></form>';
+    } else {
+      h += '<blockquote style="margin:0;padding:8px 12px;border-left:4px solid var(--emas);background:#f6efe0;border-radius:0 8px 8px 0">' + esc(s.refleksi) + '</blockquote>' +
+        '<div class="umpan benar">' + IK.cek.replace('<svg', '<svg width="18" height="18"') + '<span>Refleksi tersimpan. +' + r.poin + ' poin.</span></div>';
+    }
+    h += '</div></div></section>';
+
+    h += '<section class="kartu"><h2>Rekap perjalanan</h2><table class="rekap"><thead><tr><th>Misi</th><th>Poin</th></tr></thead><tbody>';
+    MISSIONS.forEach(function (x) {
+      h += '<tr><td>' + x.id + '. ' + esc(x.judul) + '</td><td>' + poinMisi(x) + ' / ' + maksPoin(x) + '</td></tr>';
+    });
+    h += '</tbody><tfoot><tr><td>Total</td><td>' + totalPoin() + ' / ' + totalMaks() + '</td></tr></tfoot></table>';
+    h += '<p style="margin-top:12px">Gelar: <span class="gelar">' + esc(gelar().nama) + '</span></p></section>';
+
+    if (!semuaSelesai()) {
+      h += '<div class="umpan info">Selesaikan semua misi (termasuk refleksi) untuk membuka kode skor. Misi yang belum selesai: ' +
+        MISSIONS.filter(function (x) { return !selesaiMisi(x); }).map(function (x) { return x.id; }).join(', ') + '.</div>';
+      return h;
+    }
+    var kode = kodeSkor();
+    h += '<section class="kartu selesai"><h2>Kode skor kamu</h2><p class="kecil">Tunjukkan kode ini ke guru atau petugas.</p>' +
+      '<div class="kode" id="kode-skor">' + esc(kode) + '</div>' +
+      '<div class="baris"><button class="btn emas" type="button" data-aksi="salin">' + IK.salin + 'Salin kode</button>';
+    if (CONFIG.kirimSkor && CONFIG.kirimSkor.aktif) h += '<button class="btn" type="button" data-aksi="kirim">Kirim skor</button>';
+    h += '</div>';
+    if (CONFIG.leaderboardUrl) h += '<div class="baris"><a class="btn garis blok" href="' + esc(CONFIG.leaderboardUrl) + '" target="_blank" rel="noopener">Lihat papan peringkat</a></div>';
+    h += '</section>';
+    if (CONFIG.posttestUrl) {
+      h += '<section class="kartu"><h2>Satu langkah lagi</h2><p>Kerjakan tes akhir untuk membantu penelitian ini. Tes ini <b>tidak menambah poin</b> dan tidak memengaruhi gelarmu.</p>' +
+        '<a class="btn blok" href="' + esc(CONFIG.posttestUrl) + '" target="_blank" rel="noopener">Kerjakan tes akhir</a></section>';
+    }
+    return h;
+  }
+
+  function vAdmin() {
+    var h = topbar() + '<button class="tautan" type="button" data-aksi="home">&larr; Kembali ke paspor</button><h1 tabindex="-1" id="judul" style="margin-top:10px">Panel admin</h1>';
+    var cek = [];
+    MISSIONS.forEach(function (m) {
+      if (!m.arUrl) cek.push('Misi ' + m.id + ': arUrl kosong');
+      if (m.bonus) cek.push('Misi ' + m.id + ': kode bonus "' + m.bonus.kode + '" harus tampil di tayangan AR (atau hapus bagian bonus)');
+    });
+    if (!CONFIG.leaderboardUrl) cek.push('leaderboardUrl kosong (tombol peringkat tidak tampil)');
+    if (!CONFIG.posttestUrl) cek.push('posttestUrl kosong (tombol post-test tidak tampil)');
+    h += '<section class="kartu"><h2>Daftar periksa</h2><ul>' + cek.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' +
+      '<p class="kecil">Poin maksimum: ' + totalMaks() + '. Penyimpanan: ' + (persist ? 'localStorage aktif' : 'localStorage TIDAK tersedia (memori)') + '.</p></section>';
+    h += '<section class="kartu"><h2>URL QR</h2><div class="admin-box">' + MISSIONS.map(function (m) {
+      return esc(location.origin + location.pathname + '?misi=' + m.id);
+    }).join('\n') + '</div></section>';
+    h += '<section class="kartu"><h2>Simulasi</h2><div class="baris">' + MISSIONS.map(function (m) {
+      return '<button class="btn garis" type="button" data-aksi="uji" data-id="' + m.id + '">Pindai ' + m.id + '</button>';
+    }).join('') + '</div></section>';
+    h += '<section class="kartu"><h2>State</h2><div class="admin-box">' + esc(JSON.stringify(S, null, 1)) + '</div>' +
+      '<div class="baris"><button class="btn garis" type="button" data-aksi="reset" id="btn-reset">Hapus semua data perangkat ini</button></div></section>';
+    return h;
+  }
+
+  /* ---------- render & umpan balik ---------- */
+  function render(opt) {
+    opt = opt || {};
+    var h;
+    if (!S.nama) h = vDaftar();
+    else if (view.nama === 'misi') h = vMisi(misiById(view.id));
+    else if (view.nama === 'lencana') h = vLencana();
+    else if (view.nama === 'admin') h = vAdmin();
+    else h = vHome();
+    app.innerHTML = h;
+    var f = null;
+    if (opt.fokus) f = app.querySelector(opt.fokus);
+    if (!f) f = app.querySelector('#judul');
+    if (f) { try { f.focus({ preventScroll: !!opt.fokus }); } catch (e) { f.focus(); } }
+    if (!opt.fokus) window.scrollTo(0, 0);
+    else if (f && f.scrollIntoView) { try { f.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e2) {} }
+    capBaru = {};
+  }
+  var antrian = [], tampil = false;
+  function antri(pesan) { antrian.push(pesan); if (!tampil) berikut(); }
+  function berikut() {
+    if (!antrian.length) { tampil = false; statusEl.classList.remove('tampil'); return; }
+    tampil = true;
+    statusEl.textContent = antrian.shift();
+    statusEl.classList.add('tampil');
+    setTimeout(function () { statusEl.classList.remove('tampil'); setTimeout(berikut, 300); }, 2600);
+  }
+  function umumkanLencana(sebelum) {
+    LENCANA.forEach(function (l) {
+      if (punya(l) && sebelum.indexOf(l.id) === -1) antri('Lencana baru: ' + l.nama);
+    });
+  }
+  function pindai(id) {
+    var m = misiById(id);
+    if (!m) return;
+    var sebelum = idLencana(), s = ms(id);
+    var baru = !s.scan;
+    s.scan = true;
+    simpan();
+    view = { nama: 'misi', id: id };
+    if (baru) { capBaru[id] = true; antri('Cap didapat! +' + (m.scanPoin || 0) + ' poin'); umumkanLencana(sebelum); }
+    render();
+  }
+
+  /* ---------- interaksi ---------- */
+  var resetArm = false, resetTimer = null;
+  function salin(teks) {
+    function cadangan() {
+      var ta = document.createElement('textarea');
+      ta.value = teks; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      antri(ok ? 'Kode disalin' : 'Salin manual: ' + teks);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(function () { antri('Kode disalin'); }, cadangan);
+    } else cadangan();
+  }
+  function kirim() {
+    var c = CONFIG.kirimSkor;
+    if (!c || !c.aktif || !c.formUrl) { antri('Pengiriman skor belum diatur'); return; }
+    var d = new URLSearchParams();
+    d.append(c.fieldNama, S.nama); d.append(c.fieldPoin, String(totalPoin())); d.append(c.fieldKode, kodeSkor());
+    fetch(c.formUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: d.toString() })
+      .then(function () { antri('Skor terkirim'); }, function () { antri('Gagal mengirim. Tunjukkan kode skor ke guru.'); });
+  }
+
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-aksi]') : null;
+    if (!t) return;
+    var a = t.getAttribute('data-aksi'), id = parseInt(t.getAttribute('data-id'), 10) || 0;
+    if (a === 'home') { view = { nama: 'home', id: 0 }; render(); }
+    else if (a === 'lencana') { view = { nama: 'lencana', id: 0 }; render(); }
+    else if (a === 'admin') { view = { nama: 'admin', id: 0 }; render(); }
+    else if (a === 'buka') {
+      var m = misiById(id);
+      if (!m) return;
+      if (ms(id).scan || ADMIN) { view = { nama: 'misi', id: id }; render(); }
+      else antri('Pindai kode QR di ' + m.lokasi + ' untuk membuka misi ini');
+    }
+    else if (a === 'uji') pindai(id);
+    else if (a === 'salin') salin(kodeSkor());
+    else if (a === 'kirim') kirim();
+    else if (a === 'reset') {
+      if (!resetArm) {
+        resetArm = true; t.textContent = 'Tekan sekali lagi untuk menghapus';
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () { resetArm = false; var b = document.getElementById('btn-reset'); if (b) b.textContent = 'Hapus semua data perangkat ini'; }, 4000);
+      } else {
+        resetArm = false; S = { nama: '', m: {} }; simpan(); view = { nama: 'home', id: 0 }; render(); antri('Data dihapus');
+      }
+    }
+  });
+
+  app.addEventListener('submit', function (e) {
+    var f = e.target.closest ? e.target.closest('form[data-form]') : null;
+    if (!f) return;
+    e.preventDefault();
+    var jenis = f.getAttribute('data-form'), id = parseInt(f.getAttribute('data-id'), 10) || 0;
+    var m = misiById(id), sebelum = idLencana();
+    if (jenis === 'daftar') {
+      var nm = (f.elements.nama.value || '').replace(/\s+/g, ' ').trim();
+      if (nm.length < 2) { antri('Tulis nama minimal 2 huruf'); return; }
+      S.nama = nm; simpan();
+      if (pendingScan) { var p = pendingScan; pendingScan = 0; pindai(p); }
+      else { view = { nama: 'home', id: 0 }; render(); }
+      return;
+    }
+    if (!m) return;
+    var s = ms(id);
+    if (!s.scan) { antri('Pindai QR titik ini dulu'); return; }
+    if (jenis === 'tugas') {
+      if (s.tugas.selesai) return;
+      var jwb = f.elements.jawab.value;
+      if (!norm(jwb)) { antri('Isi jawabanmu dulu'); return; }
+      if (cocok(jwb, m.tugas.terima)) { s.tugas.selesai = true; s.tugas.benar = true; antri('Tepat! +' + m.tugas.poin + ' poin'); }
+      else {
+        s.tugas.coba += 1;
+        if (s.tugas.coba >= 2) { s.tugas.selesai = true; s.tugas.benar = false; antri('Jawaban dibuka. Lanjut ke kuis'); }
+        else antri('Belum tepat, coba sekali lagi');
+      }
+      simpan(); umumkanLencana(sebelum);
+      render({ fokus: s.tugas.selesai ? '#judul-kuis' : '#jawab' });
+      return;
+    }
+    if (jenis === 'kuis') {
+      if (s.kuis.jawab !== null && s.kuis.jawab !== undefined) return;
+      var pil = f.querySelector('input[name=opsi]:checked');
+      if (!pil) { antri('Pilih satu jawaban'); return; }
+      var idx = parseInt(pil.value, 10);
+      s.kuis.jawab = idx;
+      antri(idx === m.kuis.benar ? 'Benar! +' + m.kuis.poinBenar + ' poin' : 'Belum tepat. +' + m.kuis.poinSalah + ' poin partisipasi');
+      simpan(); umumkanLencana(sebelum); render({ fokus: '.umpan' });
+      return;
+    }
+    if (jenis === 'bonus') {
+      if (s.bonus || !m.bonus) return;
+      var kd = f.elements.kode.value;
+      if (norm(kd) && norm(kd) === norm(m.bonus.kode)) { s.bonus = true; antri('Kode rahasia tepat! +' + m.bonus.poin + ' poin'); simpan(); umumkanLencana(sebelum); render({ fokus: '.umpan' }); }
+      else antri('Kode belum tepat. Coba cari lagi di tayangan AR');
+      return;
+    }
+    if (jenis === 'refleksi') {
+      var tx = (f.elements.teks.value || '').replace(/\s+/g, ' ').trim();
+      if (tx.length < m.refleksi.minHuruf) { antri('Tulis minimal ' + m.refleksi.minHuruf + ' huruf'); return; }
+      s.refleksi = tx; antri('Refleksi tersimpan! +' + m.refleksi.poin + ' poin');
+      simpan(); umumkanLencana(sebelum); render({ fokus: '.umpan' });
+      if (semuaSelesai()) antri('Semua misi selesai. Kode skor terbuka!');
+    }
+  });
+
+  /* ---------- mulai ---------- */
+  var pendingScan = 0;
+  (function boot() {
+    var q = parseInt(Q.get('misi'), 10);
+    if (q && misiById(q)) pendingScan = q;
+    if (pendingScan || Q.get('misi') !== null) {
+      try { history.replaceState(null, '', location.pathname + (ADMIN ? '?admin=1' : '')); } catch (e) {}
+    }
+    if (!S.nama) { render(); return; }
+    if (pendingScan) { var p = pendingScan; pendingScan = 0; pindai(p); return; }
+    if (ADMIN && Q.get('panel') === '1') view = { nama: 'admin', id: 0 };
+    render();
+  })();
+
+  window.__GS = { S: function () { return S; }, totalPoin: totalPoin, totalMaks: totalMaks, gelar: gelar, kodeSkor: kodeSkor, idLencana: idLencana, semuaSelesai: semuaSelesai, cocok: cocok };
+})();
+</script>
+</body>
+</html>
